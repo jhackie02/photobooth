@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>School Event Photobooth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Balsamiq+Sans:ital,wght@0,400;0,700;1,400&family=Comic+Neue:ital,wght@0,400;0,700;1,400&family=Fredoka:wght@400;600&family=Nunito:ital,wght@0,400;0,700;1,400&family=Poppins:ital,wght@0,400;0,700;1,400&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FFF5F8;
+    --card: #FFFFFF;
+    --primary: #FF6B9E;
+    --primary-dark: #E04A7E;
+    --secondary: #4ECDC4;
+    --secondary-dark: #32ABA2;
+    --accent: #FFE66D;
+    --accent-dark: #E5C935;
+    --text: #3B3048;
+    --muted: #7B6F89;
+    --danger: #FF595E;
+    --success: #4CC9A0;
+    --radius: 22px;
+    --shadow: 0 10px 25px rgba(59, 48, 72, 0.12);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    font-family: 'Balsamiq Sans', cursive, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+  button, input, select { font-family: inherit; }
+
+  /* Header Bar */
+  .topbar {
+    height: 62px; background: #fff; border-bottom: 3px solid #F3DCE6;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; position: relative; z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 700; color: var(--primary-dark); }
+  .status-pill {
+    font-size: 0.78rem; padding: 5px 12px; border-radius: 999px;
+    background: #F4F0F7; color: var(--muted); display: inline-flex; align-items: center; gap: 6px;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #BBB; display: inline-block; }
+  .dot.ok { background: var(--success); }
+  .dot.warn { background: #FFA62B; }
+  .dot.err { background: var(--danger); }
+  .top-actions { display: flex; align-items: center; gap: 8px; }
+
+  /* Buttons */
+  .btn {
+    border: none; border-radius: 16px; padding: 12px 20px; font-size: 1rem; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform 0.1s ease, box-shadow 0.15s ease, opacity 0.2s;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.12); user-select: none;
+  }
+  .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.12); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 4px 0 var(--primary-dark); }
+  .btn-secondary { background: var(--secondary); color: #fff; box-shadow: 0 4px 0 var(--secondary-dark); }
+  .btn-accent { background: var(--accent); color: var(--text); box-shadow: 0 4px 0 var(--accent-dark); }
+  .btn-danger { background: var(--danger); color: #fff; box-shadow: 0 4px 0 #C83E42; }
+  .btn-ghost { background: #F4EEF7; color: var(--text); box-shadow: 0 3px 0 #DED3E5; }
+  .btn-sm { padding: 8px 13px; font-size: 0.85rem; border-radius: 12px; }
+  .btn-xl { padding: 16px 32px; font-size: 1.35rem; border-radius: 22px; min-width: 210px; }
+
+  /* Screens */
+  .screen { display: none; width: 100%; height: calc(100% - 62px); position: relative; }
+  .screen.active { display: flex; }
+
+  /* Student Mode */
+  #studentScreen {
+    flex-direction: column; align-items: center; justify-content: center; padding: 12px; gap: 12px;
+    background: radial-gradient(circle at top left, #FFEBF2, #FFF9E6 55%, #E8FAF8);
+  }
+  .stage-wrap {
+    position: relative; width: 100%; max-width: 960px; flex: 1; min-height: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .polaroid-stage {
+    position: relative; background: #fff; border-radius: 18px;
+    box-shadow: var(--shadow); padding: 12px;
+    display: flex; align-items: center; justify-content: center;
+    max-width: 100%; max-height: 100%; aspect-ratio: 4 / 3; width: auto; height: 100%;
+  }
+  #liveVideo {
+    width: 100%; height: 100%; object-fit: cover; border-radius: 10px; background: #222; display: block;
+  }
+  #liveVideo.mirrored { transform: scaleX(-1); }
+  #reviewCanvas {
+    width: 100%; height: 100%; border-radius: 10px; display: none; background: #fff;
+  }
+  .stage-overlay-msg {
+    position: absolute; inset: 12px; border-radius: 10px; background: rgba(34,26,44,0.82);
+    color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px; gap: 12px; font-size: 1.15rem; z-index: 5;
+  }
+  .countdown-overlay {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    font-size: clamp(6rem, 18vw, 13rem); font-weight: 700; color: #fff;
+    text-shadow: 0 8px 30px rgba(0,0,0,0.45); pointer-events: none; z-index: 10;
+    animation: popIn 0.5s ease;
+  }
+  @keyframes popIn { 0% { transform: scale(0.5); opacity: 0; } 50% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+  .flash-overlay {
+    position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 999;
+    transition: opacity 0.12s ease;
+  }
+  .flash-overlay.active { opacity: 0.96; }
+  .student-controls {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px;
+    width: 100%; max-width: 960px; padding-bottom: 4px;
+  }
+  .yay-banner {
+    position: fixed; inset: 0; background: rgba(59, 48, 72, 0.55); display: none;
+    align-items: center; justify-content: center; z-index: 100; padding: 20px;
+  }
+  .yay-banner.active { display: flex; }
+  .yay-card {
+    background: #fff; border-radius: 30px; padding: 36px 46px; text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.25); animation: popIn 0.35s ease;
+  }
+  .yay-card h2 { margin: 8px 0; font-size: 2.4rem; color: var(--primary-dark); }
+  .spinner {
+    width: 34px; height: 34px; border: 5px solid #F2E6EF; border-top-color: var(--primary);
+    border-radius: 50%; animation: spin 0.8s linear infinite; display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Teacher Settings Screen */
+  #teacherScreen {
+    overflow-y: auto; display: none; flex-direction: column; padding: 16px; gap: 16px;
+    background: #F9F5FB;
+  }
+  #teacherScreen.active { display: block; }
+  .teacher-grid {
+    display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; max-width: 1400px; margin: 0 auto;
+    padding-bottom: 40px;
+  }
+  @media (max-width: 1024px) { .teacher-grid { grid-template-columns: 1fr; } }
+  .card {
+    background: #fff; border-radius: var(--radius); padding: 18px; box-shadow: 0 6px 18px rgba(59,48,72,0.06);
+    border: 2px solid #F1E6F3; margin-bottom: 16px;
+  }
+  .card h3 { margin: 0 0 12px; font-size: 1.15rem; color: var(--primary-dark); display: flex; align-items: center; gap: 8px; }
+  .field-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .field-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 600px) { .field-grid, .field-grid.cols-3 { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .field label { font-size: 0.84rem; font-weight: 700; color: var(--muted); }
+  .field input[type="text"], .field input[type="date"], .field input[type="password"], .field select {
+    padding: 9px 11px; border-radius: 12px; border: 2px solid #E8DCED; font-size: 0.95rem;
+    background: #FFFCFF; color: var(--text); outline: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--primary); }
+  .field input[type="color"] { width: 100%; height: 38px; border: 2px solid #E8DCED; border-radius: 10px; padding: 2px; cursor: pointer; }
+  .field input[type="range"] { width: 100%; accent-color: var(--primary); }
+  .check-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 6px 0 10px; }
+  .check-row label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; cursor: pointer; }
+  .info-box {
+    background: #F6F1FA; border-radius: 14px; padding: 10px 14px; font-size: 0.88rem;
+    border-left: 4px solid var(--secondary); margin: 8px 0; word-break: break-all;
+  }
+  .info-box.warn { border-left-color: #FFA62B; background: #FFF7EB; }
+  .info-box.err { border-left-color: var(--danger); background: #FFF0F0; }
+  .preview-sticky { position: sticky; top: 0; }
+  #designPreviewCanvas { width: 100%; height: auto; border-radius: 12px; box-shadow: var(--shadow); background: #fff; display: block; }
+  .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 10px; }
+  .gallery-item { background: #FAF6FC; border-radius: 12px; padding: 6px; text-align: center; font-size: 0.72rem; border: 1px solid #EADDF0; }
+  .gallery-item img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(59, 48, 72, 0.55); display: none;
+    align-items: center; justify-content: center; z-index: 200; padding: 18px;
+  }
+  .modal-backdrop.active { display: flex; }
+  .modal {
+    background: #fff; border-radius: 26px; padding: 24px; max-width: 420px; width: 100%;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.25); text-align: center;
+  }
+  .modal.large { max-width: 980px; }
+  .modal h3 { margin: 0 0 12px; font-size: 1.4rem; color: var(--primary-dark); }
+  .pin-input { font-size: 1.8rem; text-align: center; letter-spacing: 10px; width: 100%; padding: 12px; border-radius: 14px; border: 2px solid #E8DCED; margin: 12px 0; }
+</style>
+</head>
+<body>
+
+<div class="flash-overlay" id="flashOverlay"></div>
+
+<!-- Top Bar -->
+<header class="topbar">
+  <div class="brand">
+    <span>📸 School Photobooth</span>
+    <span class="status-pill" id="topFolderPill"><span class="dot" id="topFolderDot"></span><span id="topFolderText">Checking Drive...</span></span>
+  </div>
+  <div class="top-actions">
+    <button class="btn btn-ghost btn-sm" id="btnFullscreen" title="Fullscreen">⛶ Fullscreen</button>
+    <button class="btn btn-accent btn-sm" id="btnOpenSettings">⚙️ SETTINGS</button>
+    <button class="btn btn-secondary btn-sm" id="btnBackToCamera" style="display:none;">📷 BACK TO CAMERA</button>
+  </div>
+</header>
+
+<!-- Student Mode -->
+<main class="screen active" id="studentScreen">
+  <div class="stage-wrap">
+    <div class="polaroid-stage">
+      <video id="liveVideo" autoplay playsinline muted class="mirrored"></video>
+      <canvas id="reviewCanvas" width="1600" height="1200"></canvas>
+      <div class="stage-overlay-msg" id="cameraStatusOverlay">
+        <div class="spinner"></div>
+        <div id="cameraStatusMsg">Starting camera & verifying event folder...</div>
+      </div>
+      <div class="countdown-overlay" id="countdownOverlay">3</div>
+    </div>
+  </div>
+  <div class="student-controls" id="liveControls">
+    <button class="btn btn-ghost" id="btnSwitchCam">🔄 SWITCH CAMERA</button>
+    <button class="btn btn-primary btn-xl" id="btnCapture" disabled>📷 CAMERA</button>
+  </div>
+  <div class="student-controls" id="reviewControls" style="display:none;">
+    <button class="btn btn-ghost btn-xl" id="btnRetake">↺ RETAKE</button>
+    <button class="btn btn-secondary btn-xl" id="btnSavePhoto">💾 SAVE PHOTO</button>
+  </div>
+</main>
+
+<!-- Teacher Settings Screen -->
+<section class="screen" id="teacherScreen">
+  <div class="teacher-grid">
+    <!-- Left Column: Controls -->
+    <div>
+      <!-- A. Event Settings -->
+      <div class="card">
+        <h3>🎉 A. Event Settings</h3>
+        <div class="field-grid">
+          <div class="field">
+            <label>Event Theme</label>
+            <select id="setTheme"></select>
+          </div>
+          <div class="field">
+            <label>Event Date</label>
+            <input type="date" id="setDate">
+          </div>
+        </div>
+        <div class="info-box" id="folderStatusBox">
+          Active Event Folder: <strong id="lblFolderName">-</strong><br>
+          Folder ID: <span id="lblFolderId">-</span><br>
+          Status: <span id="lblFolderStatus">Waiting...</span>
+        </div>
+      </div>
+
+      <!-- C. PNG Frame Status -->
+      <div class="card">
+        <h3>🖼️ C. PNG Frame Status (Auto-Detected from <code>frames/</code>)</h3>
+        <div class="info-box" id="pngStatusBox">Checking frame...</div>
+        <div style="font-size:0.82rem;color:var(--muted);">
+          Place optional transparent PNG overlays inside the <code>frames/</code> folder next to <code>photobooth.html</code>. Missing or invalid PNGs automatically fall back to the built-in theme design.
+        </div>
+      </div>
+
+      <!-- B. Design Settings: Title & Watermark -->
+      <div class="card">
+        <h3>✏️ B. Title & Watermark Customization</h3>
+        <h4 style="margin:6px 0;color:var(--secondary-dark);">Title</h4>
+        <div class="field">
+          <label>Title Text</label>
+          <input type="text" id="setTitleText" placeholder="e.g., Merry Christmas!">
+        </div>
+        <div class="field-grid cols-3">
+          <div class="field"><label>Title Font</label><select id="setTitleFont"></select></div>
+          <div class="field"><label>Title Size (px)</label><input type="range" id="setTitleSize" min="28" max="110" value="60"></div>
+          <div class="field"><label>Title Color</label><input type="color" id="setTitleColor" value="#3B3048"></div>
+        </div>
+        <div class="field-grid cols-3">
+          <div class="field"><label>Align</label>
+            <select id="setTitleAlign"><option value="left">Left</option><option value="center" selected>Center</option><option value="right">Right</option></select>
+          </div>
+          <div class="field"><label>Pos Y (%)</label><input type="range" id="setTitleY" min="72" max="92" value="84"></div>
+          <div class="field"><label>Pos X (%)</label><input type="range" id="setTitleX" min="10" max="90" value="50"></div>
+        </div>
+        <div class="check-row">
+          <label><input type="checkbox" id="setTitleBold" checked> Bold</label>
+          <label><input type="checkbox" id="setTitleItalic"> Italic</label>
+          <label><input type="checkbox" id="setTitleShadow"> Shadow / Outline</label>
+        </div>
+
+        <hr style="border:none;border-top:2px dashed #EFE4F3;margin:14px 0;">
+        <h4 style="margin:6px 0;color:var(--secondary-dark);">Watermark (Independent Styling)</h4>
+        <div class="check-row"><label><input type="checkbox" id="setWmEnabled" checked> Enable Watermark</label></div>
+        <div class="field">
+          <label>Watermark Text</label>
+          <input type="text" id="setWmText" placeholder="e.g., Happy Elementary School • 2026">
+        </div>
+        <div class="field-grid cols-3">
+          <div class="field"><label>Watermark Font</label><select id="setWmFont"></select></div>
+          <div class="field"><label>Size (px)</label><input type="range" id="setWmSize" min="16" max="54" value="28"></div>
+          <div class="field"><label>Color</label><input type="color" id="setWmColor" value="#7B6F89"></div>
+        </div>
+        <div class="field-grid cols-3">
+          <div class="field"><label>Align</label>
+            <select id="setWmAlign"><option value="left">Left</option><option value="center" selected>Center</option><option value="right">Right</option></select>
+          </div>
+          <div class="field"><label>Pos Y (%)</label><input type="range" id="setWmY" min="88" max="98" value="94"></div>
+          <div class="field"><label>Pos X (%)</label><input type="range" id="setWmX" min="10" max="90" value="50"></div>
+        </div>
+        <div class="check-row">
+          <label><input type="checkbox" id="setWmBold"> Bold</label>
+          <label><input type="checkbox" id="setWmItalic"> Italic</label>
+          <label><input type="checkbox" id="setWmShadow"> Shadow / Outline</label>
+        </div>
+      </div>
+
+      <!-- E. Camera Settings -->
+      <div class="card">
+        <h3>📷 E. Camera Settings</h3>
+        <div class="field">
+          <label>Select Camera</label>
+          <select id="setCameraSelect"></select>
+        </div>
+        <div class="check-row">
+          <button class="btn btn-ghost btn-sm" id="btnRefreshCams">🔄 Refresh Cameras</button>
+          <label><input type="checkbox" id="setMirrorFront" checked> Mirror Front Camera Preview & Export</label>
+        </div>
+        <div class="info-box" id="camStatusBox">Camera status: Initializing...</div>
+      </div>
+
+      <!-- F. Photo Effects -->
+      <div class="card">
+        <h3>✨ F. Beauty Effects & Filters</h3>
+        <div class="field">
+          <label>Filter Preset</label>
+          <select id="setFilter">
+            <option value="original">Original</option>
+            <option value="vintage">Vintage</option>
+            <option value="bw">Black and White</option>
+            <option value="warm">Warm</option>
+            <option value="cool">Cool</option>
+            <option value="pastel">Pastel</option>
+            <option value="bright">Bright</option>
+            <option value="dreamy">Dreamy</option>
+          </select>
+        </div>
+        <div class="field-grid">
+          <div class="field"><label>Brightness (<span id="valBright">100</span>%)</label><input type="range" id="fxBright" min="70" max="140" value="100"></div>
+          <div class="field"><label>Contrast (<span id="valContrast">100</span>%)</label><input type="range" id="fxContrast" min="70" max="140" value="100"></div>
+          <div class="field"><label>Saturation (<span id="valSat">100</span>%)</label><input type="range" id="fxSat" min="0" max="160" value="100"></div>
+          <div class="field"><label>Skin Smoothing (<span id="valSmooth">0</span>%)</label><input type="range" id="fxSmooth" min="0" max="100" value="0"></div>
+          <div class="field"><label>Soft Glow (<span id="valGlow">0</span>%)</label><input type="range" id="fxGlow" min="0" max="100" value="0"></div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btnResetFx">↺ RESET EFFECTS</button>
+      </div>
+
+      <!-- G. Google Drive Settings -->
+      <div class="card">
+        <h3>☁️ G. Google Drive Configuration</h3>
+        <div class="field">
+          <label>Google Apps Script Web App URL</label>
+          <input type="text" id="setScriptUrl">
+        </div>
+        <div class="field">
+          <label>Main Google Drive Folder ID</label>
+          <input type="text" id="setMainFolderId">
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <button class="btn btn-secondary btn-sm" id="btnTestConn">🔌 Test Connection & Sync Folder</button>
+          <a class="btn btn-ghost btn-sm" id="lnkOpenFolder" href="#" target="_blank" style="text-decoration:none;display:none;">📂 Open Event Folder</a>
+        </div>
+        <div class="info-box" id="driveConnStatus">Status: Not tested yet.</div>
+      </div>
+
+      <!-- H & I. Sequence & Upload Monitoring -->
+      <div class="card">
+        <h3>🔢 H & I. Sequence & Upload Monitoring</h3>
+        <div class="info-box">
+          Current Sequence: <strong id="lblCurSeq">0</strong> &nbsp;|&nbsp;
+          Next Expected Filename: <strong id="lblNextFile">-</strong>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <button class="btn btn-ghost btn-sm" id="btnRefreshSeq">🔄 Refresh Sequence from Drive</button>
+        </div>
+        <div class="gallery-grid" id="uploadGallery"></div>
+      </div>
+    </div>
+
+    <!-- Right Column: Live Design Preview -->
+    <div>
+      <div class="card preview-sticky">
+        <h3>👀 D. Live Design Preview (1600 × 1200 Polaroid)</h3>
+        <canvas id="designPreviewCanvas" width="1600" height="1200"></canvas>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
+          <button class="btn btn-ghost" id="btnPreviewLarge" style="flex:1;">🔍 PREVIEW FINAL DESIGN</button>
+          <button class="btn btn-primary" id="btnApplyReturn" style="flex:1;">✅ APPLY SETTINGS & RETURN TO CAMERA</button>
+        </div>
+        <div class="field" style="margin-top:12px;">
+          <label>Teacher Access PIN (Default: 1234)</label>
+          <input type="password" id="setPin" maxlength="8" placeholder="1234">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PIN Modal -->
+<div class="modal-backdrop" id="pinModal">
+  <div class="modal">
+    <h3>🔒 Teacher Settings</h3>
+    <p style="margin:0;color:var(--muted);font-size:0.9rem;">Enter Teacher PIN to open settings (default: 1234).</p>
+    <input type="password" id="pinEntry" class="pin-input" maxlength="8" inputmode="numeric" placeholder="••••">
+    <div id="pinError" style="color:var(--danger);font-size:0.85rem;min-height:18px;margin-bottom:8px;"></div>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button class="btn btn-ghost" id="btnPinCancel">Cancel</button>
+      <button class="btn btn-primary" id="btnPinOk">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<!-- Large Preview Modal -->
+<div class="modal-backdrop" id="largePreviewModal">
+  <div class="modal large">
+    <h3>Final Design Preview (1600 × 1200)</h3>
+    <canvas id="largePreviewCanvas" width="1600" height="1200" style="width:100%;height:auto;border-radius:12px;box-shadow:var(--shadow);"></canvas>
+    <div style="margin-top:14px;">
+      <button class="btn btn-primary" id="btnCloseLargePreview">Close Preview</button>
+    </div>
+  </div>
+</div>
+
+<!-- Uploading Modal -->
+<div class="modal-backdrop" id="uploadingModal">
+  <div class="modal">
+    <div class="spinner" style="width:52px;height:52px;margin-bottom:10px;"></div>
+    <h3 id="uploadModalTitle">Saving Your Photo...</h3>
+    <p id="uploadModalMsg" style="color:var(--muted);margin:0;">Uploading to Google Drive. Please wait!</p>
+  </div>
+</div>
+
+<!-- Yay Saved Banner -->
+<div class="yay-banner" id="yayBanner">
+  <div class="yay-card">
+    <div style="font-size:3.5rem;">🎉📸✨</div>
+    <h2>YAY! PHOTO SAVED!</h2>
+    <p id="yayFilename" style="color:var(--muted);font-weight:700;margin:0;"></p>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzeUXGfHiPd4cJWC0qBO7-OOecbi5MPDvhl25PB7ZuhCfY2Y14v5mFBwCv-AmVGYDfx/exec';
+  const DEFAULT_MAIN_FOLDER_ID = '1Szcp5vVdzcheZdenwDT5yq9N7jh2aiNm';
+  const STORAGE_KEY = 'school_photobooth_settings_v1';
+  const UPLOADS_KEY = 'school_photobooth_uploads_v1';
+
+  const THEMES = {
+    Christmas: { file: 'Christmas.png', folderPrefix: 'Christmas', bg: '#FFF7F7', border: '#C92A2A', accent: '#2B8A3E', icons: ['🎄','❄️','⭐','🎁','🍬'], defaultTitle: 'Merry Christmas!' },
+    Easter: { file: 'Easter.png', folderPrefix: 'Easter', bg: '#F8FFF9', border: '#B197FC', accent: '#FFD43B', icons: ['🥚','🐰','🌷','🌼','🐣'], defaultTitle: 'Happy Easter!' },
+    Halloween: { file: 'Halloween.png', folderPrefix: 'Halloween', bg: '#2B2036', border: '#F76707', accent: '#845EF7', icons: ['🎃','🦇','⭐','👻','🕷️'], defaultTitle: 'Happy Halloween!' },
+    "Valentine's Day": { file: 'Valentines_Day.png', folderPrefix: 'Valentines_Day', bg: '#FFF0F6', border: '#E64980', accent: '#FFA8C5', icons: ['❤️','💖','🌸','💕','🌹'], defaultTitle: "Happy Valentine's Day!" },
+    'New Year': { file: 'New_Year.png', folderPrefix: 'New_Year', bg: '#FFFDF0', border: '#1C7ED6', accent: '#FCC419', icons: ['🎉','🎆','✨','⭐','🎊'], defaultTitle: 'Happy New Year!' },
+    'School Anniversary': { file: 'School_Anniversary.png', folderPrefix: 'School_Anniversary', bg: '#F0F9FF', border: '#339AF0', accent: '#FF922B', icons: ['🎈','🏫','🎓','🎉','⭐'], defaultTitle: 'Happy School Anniversary!' },
+    Birthday: { file: 'Birthday.png', folderPrefix: 'Birthday', bg: '#FFF8F0', border: '#FF6B9E', accent: '#4ECDC4', icons: ['🎈','🎂','🎉','🎁','✨'], defaultTitle: 'Happy Birthday!' },
+    Graduation: { file: 'Graduation.png', folderPrefix: 'Graduation', bg: '#F4F7FF', border: '#364FC7', accent: '#FCC419', icons: ['🎓','📜','⭐','✨','🎉'], defaultTitle: 'Congratulations!' },
+    'General / No Theme': { file: 'General.png', folderPrefix: 'General', bg: '#FFFFFF', border: '#DEE2E6', accent: '#ADB5BD', icons: [], defaultTitle: 'School Event Memories' }
+  };
+
+  const FONTS = ['Balsamiq Sans', 'Comic Neue', 'Fredoka', 'Baloo 2', 'Nunito', 'Quicksand', 'Poppins', 'Comic Sans MS', 'Arial'];
+
+  function todayISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  function dateCompact(iso) { return (iso || todayISO()).replace(/-/g, ''); }
+
+  const defaultSettings = {
+    theme: 'Christmas',
+    eventDate: todayISO(),
+    titleText: 'Merry Christmas!',
+    titleFont: 'Balsamiq Sans',
+    titleSize: 60,
+    titleColor: '#3B3048',
+    titleBold: true,
+    titleItalic: false,
+    titleAlign: 'center',
+    titleX: 50,
+    titleY: 84,
+    titleShadow: false,
+    wmEnabled: true,
+    wmText: 'School Event Photobooth',
+    wmFont: 'Quicksand',
+    wmSize: 28,
+    wmColor: '#7B6F89',
+    wmBold: false,
+    wmItalic: false,
+    wmAlign: 'center',
+    wmX: 50,
+    wmY: 94,
+    wmShadow: false,
+    mirrorFront: true,
+    deviceId: '',
+    filter: 'original',
+    fxBright: 100,
+    fxContrast: 100,
+    fxSat: 100,
+    fxSmooth: 0,
+    fxGlow: 0,
+    scriptUrl: DEFAULT_SCRIPT_URL,
+    mainFolderId: DEFAULT_MAIN_FOLDER_ID,
+    pin: '1234'
+  };
+
+  let settings = loadSettings();
+  let uploadHistory = loadUploads();
+  let activeFolder = { id: '', name: '', verified: false, url: '' };
+  let currentSeq = 0;
+  let pngFrameImg = null;
+  let pngFrameStatus = { loaded: false, msg: 'Not checked' };
+  let currentStream = null;
+  let availableCameras = [];
+  let isFrontCamera = true;
+  let cameraReady = false;
+  let isCountingDown = false;
+  let isUploading = false;
+  let lastCapturedDataUrl = '';
+  let lastCapturedIdempotency = '';
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? { ...defaultSettings, ...JSON.parse(raw) } : { ...defaultSettings };
+    } catch { return { ...defaultSettings }; }
+  }
+  function saveSettings() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch {}
+  }
+  function loadUploads() {
+    try { return JSON.parse(localStorage.getItem(UPLOADS_KEY) || '[]'); } catch { return []; }
+  }
+  function saveUploads() {
+    try { localStorage.setItem(UPLOADS_KEY, JSON.stringify(uploadHistory.slice(0, 30))); } catch {}
+  }
+
+  const $ = id => document.getElementById(id);
+
+  // Sample photo placeholder for design preview
+  const samplePhotoCanvas = document.createElement('canvas');
+  samplePhotoCanvas.width = 1280; samplePhotoCanvas.height = 960;
+  (function drawSamplePlaceholder() {
+    const c = samplePhotoCanvas.getContext('2d');
+    const g = c.createLinearGradient(0, 0, 1280, 960);
+    g.addColorStop(0, '#B2F2BB'); g.addColorStop(0.5, '#A5D8FF'); g.addColorStop(1, '#FFDEEB');
+    c.fillStyle = g; c.fillRect(0, 0, 1280, 960);
+    c.fillStyle = 'rgba(255,255,255,0.65)';
+    c.beginPath(); c.arc(460, 400, 120, 0, Math.PI*2); c.arc(820, 420, 110, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#3B3048'; c.font = 'bold 140px sans-serif'; c.textAlign = 'center';
+    c.fillText('😊  😄', 640, 450);
+    c.font = 'bold 42px "Balsamiq Sans", sans-serif'; c.fillStyle = '#5F3DC4';
+    c.fillText('Sample Live Preview Photo', 640, 620);
+  })();
+
+  // Populate dropdowns
+  function initSelectors() {
+    const themeSel = $('setTheme');
+    Object.keys(THEMES).forEach(t => {
+      const opt = document.createElement('option'); opt.value = t; opt.textContent = t; themeSel.appendChild(opt);
+    });
+    ['setTitleFont', 'setWmFont'].forEach(selId => {
+      const el = $(selId);
+      FONTS.forEach(f => {
+        const opt = document.createElement('option'); opt.value = f; opt.textContent = f;
+        opt.style.fontFamily = `'${f}', sans-serif`; el.appendChild(opt);
+      });
+    });
+  }
+
+  function syncSettingsToUI() {
+    $('setTheme').value = settings.theme;
+    $('setDate').value = settings.eventDate;
+    $('setTitleText').value = settings.titleText;
+    $('setTitleFont').value = settings.titleFont;
+    $('setTitleSize').value = settings.titleSize;
+    $('setTitleColor').value = settings.titleColor;
+    $('setTitleBold').checked = settings.titleBold;
+    $('setTitleItalic').checked = settings.titleItalic;
+    $('setTitleAlign').value = settings.titleAlign;
+    $('setTitleX').value = settings.titleX;
+    $('setTitleY').value = settings.titleY;
+    $('setTitleShadow').checked = settings.titleShadow;
+
+    $('setWmEnabled').checked = settings.wmEnabled;
+    $('setWmText').value = settings.wmText;
+    $('setWmFont').value = settings.wmFont;
+    $('setWmSize').value = settings.wmSize;
+    $('setWmColor').value = settings.wmColor;
+    $('setWmBold').checked = settings.wmBold;
+    $('setWmItalic').checked = settings.wmItalic;
+    $('setWmAlign').value = settings.wmAlign;
+    $('setWmX').value = settings.wmX;
+    $('setWmY').value = settings.wmY;
+    $('setWmShadow').checked = settings.wmShadow;
+
+    $('setMirrorFront').checked = settings.mirrorFront;
+    $('setFilter').value = settings.filter;
+    $('fxBright').value = settings.fxBright; $('valBright').textContent = settings.fxBright;
+    $('fxContrast').value = settings.fxContrast; $('valContrast').textContent = settings.fxContrast;
+    $('fxSat').value = settings.fxSat; $('valSat').textContent = settings.fxSat;
+    $('fxSmooth').value = settings.fxSmooth; $('valSmooth').textContent = settings.fxSmooth;
+    $('fxGlow').value = settings.fxGlow; $('valGlow').textContent = settings.fxGlow;
+
+    $('setScriptUrl').value = settings.scriptUrl;
+    $('setMainFolderId').value = settings.mainFolderId;
+    $('setPin').value = settings.pin;
+  }
+
+  // Automatic PNG frame detection
+  function checkPngFrame(themeName) {
+    const theme = THEMES[themeName] || THEMES['General / No Theme'];
+    const path = `frames/${theme.file}`;
+    pngFrameImg = null;
+    pngFrameStatus = { loaded: false, msg: `${theme.file} – Checking...` };
+    updatePngStatusUI('checking');
+
+    return new Promise(resolve => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        pngFrameImg = img;
+        pngFrameStatus = { loaded: true, msg: `${theme.file} – Loaded` };
+        updatePngStatusUI('ok');
+        renderDesignPreview();
+        resolve(true);
+      };
+      img.onerror = () => {
+        pngFrameImg = null;
+        pngFrameStatus = { loaded: false, msg: `${theme.file} – Not Found – Using Built-in Design` };
+        updatePngStatusUI('warn');
+        renderDesignPreview();
+        resolve(false);
+      };
+      img.src = `${path}?v=${Date.now()}`;
+    });
+  }
+
+  function updatePngStatusUI(state) {
+    const box = $('pngStatusBox');
+    box.textContent = pngFrameStatus.msg;
+    box.className = 'info-box' + (state === 'warn' ? ' warn' : state === 'err' ? ' err' : '');
+  }
+
+  // Effects CSS filter builder
+  function getCanvasFilter() {
+    let b = settings.fxBright, c = settings.fxContrast, s = settings.fxSat;
+    let extra = '';
+    switch (settings.filter) {
+      case 'vintage': extra = ' sepia(0.35)'; b *= 1.03; c *= 0.95; break;
+      case 'bw': s = 0; break;
+      case 'warm': extra = ' sepia(0.18)'; s *= 1.1; break;
+      case 'cool': extra = ' hue-rotate(15deg)'; c *= 1.02; break;
+      case 'pastel': b *= 1.08; c *= 0.88; s *= 0.85; break;
+      case 'bright': b *= 1.15; c *= 1.05; break;
+      case 'dreamy': b *= 1.08; c *= 0.92; extra = ' saturate(1.15)'; break;
+    }
+    return `brightness(${Math.round(b)}%) contrast(${Math.round(c)}%) saturate(${Math.round(s)}%)${extra}`;
+  }
+
+  // Ensure fonts are loaded before Canvas export
+  async function waitForFonts() {
+    if (document.fonts && document.fonts.load) {
+      const loads = [
+        document.fonts.load(`${settings.titleBold ? 'bold' : 'normal'} ${settings.titleSize}px "${settings.titleFont}"`),
+        document.fonts.load(`${settings.wmBold ? 'bold' : 'normal'} ${settings.wmSize}px "${settings.wmFont}"`)
+      ];
+      try { await Promise.allSettled(loads); await document.fonts.ready; } catch {}
+    }
+  }
+
+  // Compose final 1600x1200 Polaroid image
+  function composePolaroid(targetCanvas, sourceMedia, mirror = false) {
+    const W = 1600, H = 1200;
+    targetCanvas.width = W; targetCanvas.height = H;
+    const ctx = targetCanvas.getContext('2d');
+    const theme = THEMES[settings.theme] || THEMES['General / No Theme'];
+
+    // Background Polaroid card
+    ctx.fillStyle = theme.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Built-in decorative border if no PNG frame
+    if (!pngFrameImg) {
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 22;
+      ctx.strokeRect(11, 11, W - 22, H - 22);
+      ctx.strokeStyle = theme.accent;
+      ctx.lineWidth = 6;
+      ctx.setLineDash([22, 16]);
+      ctx.strokeRect(32, 32, W - 64, H - 64);
+      ctx.setLineDash([]);
+    }
+
+    // Photo window (landscape 4:3 centered with wider bottom margin)
+    const pX = 80, pY = 56, pW = 1440, pH = 875;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(pX, pY, pW, pH, 16);
+    ctx.clip();
+
+    // Cover-crop without stretching
+    const sw = sourceMedia.videoWidth || sourceMedia.width || 1280;
+    const sh = sourceMedia.videoHeight || sourceMedia.height || 960;
+    const sRatio = sw / sh, dRatio = pW / pH;
+    let sx = 0, sy = 0, sWidth = sw, sHeight = sh;
+    if (sRatio > dRatio) { sWidth = sh * dRatio; sx = (sw - sWidth) / 2; }
+    else { sHeight = sw / dRatio; sy = (sh - sHeight) / 2; }
+
+    ctx.filter = getCanvasFilter();
+    if (mirror) {
+      ctx.translate(pX + pW, pY);
+      ctx.scale(-1, 1);
+      ctx.drawImage(sourceMedia, sx, sy, sWidth, sHeight, 0, 0, pW, pH);
+    } else {
+      ctx.drawImage(sourceMedia, sx, sy, sWidth, sHeight, pX, pY, pW, pH);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+    // Subtle skin smoothing / soft glow overlay
+    if (settings.fxSmooth > 0) {
+      ctx.globalAlpha = (settings.fxSmooth / 100) * 0.25;
+      ctx.filter = `blur(4px) brightness(106%)`;
+      if (mirror) {
+        ctx.save(); ctx.translate(pX + pW, pY); ctx.scale(-1, 1);
+        ctx.drawImage(sourceMedia, sx, sy, sWidth, sHeight, 0, 0, pW, pH);
+        ctx.restore();
+      } else {
+        ctx.drawImage(sourceMedia, sx, sy, sWidth, sHeight, pX, pY, pW, pH);
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (settings.fxGlow > 0) {
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = (settings.fxGlow / 100) * 0.35;
+      ctx.filter = 'blur(12px)';
+      ctx.fillStyle = '#FFF5E6';
+      ctx.fillRect(pX, pY, pW, pH);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+    }
+    ctx.filter = 'none';
+    ctx.restore();
+
+    // PNG Frame overlay (preserves transparency & aspect) OR built-in theme icons
+    if (pngFrameImg) {
+      ctx.drawImage(pngFrameImg, 0, 0, W, H);
+    } else if (theme.icons.length) {
+      ctx.font = '62px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(theme.icons[0], 110, 90);
+      ctx.fillText(theme.icons[1], W - 110, 90);
+      ctx.fillText(theme.icons[2], 125, H - 155);
+      ctx.fillText(theme.icons[3], W - 125, H - 155);
+      if (theme.icons[4]) ctx.fillText(theme.icons[4], W / 2, 42);
+    }
+
+    // Draw Title
+    if (settings.titleText) {
+      ctx.save();
+      const weight = settings.titleBold ? 'bold' : 'normal';
+      const style = settings.titleItalic ? 'italic' : 'normal';
+      ctx.font = `${style} ${weight} ${settings.titleSize}px "${settings.titleFont}", sans-serif`;
+      ctx.fillStyle = settings.titleColor;
+      ctx.textAlign = settings.titleAlign;
+      ctx.textBaseline = 'middle';
+      const tx = (settings.titleX / 100) * W;
+      const ty = (settings.titleY / 100) * H;
+      if (settings.titleShadow) {
+        ctx.shadowColor = 'rgba(0,0,0,0.28)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+      }
+      ctx.fillText(settings.titleText, tx, ty);
+      ctx.restore();
+    }
+
+    // Draw Watermark (Independent Font & Styling)
+    if (settings.wmEnabled && settings.wmText) {
+      ctx.save();
+      const weight = settings.wmBold ? 'bold' : 'normal';
+      const style = settings.wmItalic ? 'italic' : 'normal';
+      ctx.font = `${style} ${weight} ${settings.wmSize}px "${settings.wmFont}", sans-serif`;
+      ctx.fillStyle = settings.wmColor;
+      ctx.textAlign = settings.wmAlign;
+      ctx.textBaseline = 'middle';
+      const wx = (settings.wmX / 100) * W;
+      const wy = (settings.wmY / 100) * H;
+      if (settings.wmShadow) {
+        ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2;
+      }
+      ctx.fillText(settings.wmText, wx, wy);
+      ctx.restore();
+    }
+  }
+
+  function renderDesignPreview() {
+    const src = (cameraReady && $('liveVideo').videoWidth > 0) ? $('liveVideo') : samplePhotoCanvas;
+    const mirror = (src === $('liveVideo')) && isFrontCamera && settings.mirrorFront;
+    composePolaroid($('designPreviewCanvas'), src, mirror);
+  }
+
+  // Camera Management
+  async function enumerateCameras() {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      availableCameras = devices.filter(d => d.kind === 'videoinput');
+      const sel = $('setCameraSelect');
+      sel.innerHTML = '';
+      availableCameras.forEach((cam, idx) => {
+        const opt = document.createElement('option');
+        opt.value = cam.deviceId;
+        opt.textContent = cam.label || `Camera ${idx + 1}`;
+        sel.appendChild(opt);
+      });
+      if (settings.deviceId) sel.value = settings.deviceId;
+    } catch {}
+  }
+
+  async function startCamera(deviceId = '') {
+    cameraReady = false;
+    updateCaptureEnabled();
+    if (currentStream) {
+      currentStream.getTracks().forEach(t => t.stop());
+      currentStream = null;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showCameraOverlay('📷 Camera is not supported on this browser or requires HTTPS.', false);
+      $('camStatusBox').textContent = 'Camera status: Unsupported / Insecure context.';
+      return;
+    }
+    try {
+      const constraints = {
+        audio: false,
+        video: deviceId
+          ? { deviceId: { exact: deviceId }, width: { ideal: 1600 }, height: { ideal: 1200 } }
+          : { facingMode: { ideal: 'user' }, width: { ideal: 1600 }, height: { ideal: 1200 } }
+      };
+      currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+      const video = $('liveVideo');
+      video.srcObject = currentStream;
+      await video.play();
+
+      const track = currentStream.getVideoTracks()[0];
+      const trackSettings = track.getSettings ? track.getSettings() : {};
+      isFrontCamera = trackSettings.facingMode ? trackSettings.facingMode === 'user' : !/back|rear|environment/i.test(track.label || '');
+      video.classList.toggle('mirrored', isFrontCamera && settings.mirrorFront);
+      settings.deviceId = trackSettings.deviceId || deviceId;
+      await enumerateCameras();
+
+      cameraReady = true;
+      $('camStatusBox').textContent = `Camera ready: ${track.label || 'Active Webcam'}`;
+      hideCameraOverlayIfReady();
+      updateCaptureEnabled();
+      renderDesignPreview();
+    } catch (err) {
+      cameraReady = false;
+      $('camStatusBox').textContent = `Camera error: ${err.message || err.name}`;
+      showCameraOverlay('🙈 Oops! Please allow camera access so you can take a photo.', false);
+    }
+  }
+
+  function showCameraOverlay(msg, showSpinner = true) {
+    $('cameraStatusOverlay').style.display = 'flex';
+    $('cameraStatusOverlay').querySelector('.spinner').style.display = showSpinner ? 'inline-block' : 'none';
+    $('cameraStatusMsg').textContent = msg;
+  }
+  function hideCameraOverlayIfReady() {
+    if (cameraReady) $('cameraStatusOverlay').style.display = 'none';
+  }
+  function updateCaptureEnabled() {
+    $('btnCapture').disabled = !(cameraReady && activeFolder.verified && !isCountingDown && !isUploading);
+  }
+
+  async function switchCamera() {
+    if (availableCameras.length < 2) {
+      await startCamera('');
+      return;
+    }
+    const idx = availableCameras.findIndex(c => c.deviceId === settings.deviceId);
+    const next = availableCameras[(idx + 1) % availableCameras.length];
+    settings.deviceId = next.deviceId;
+    saveSettings();
+    await startCamera(next.deviceId);
+  }
+
+  // Google Apps Script API helper
+  async function callApi(payload) {
+    const res = await fetch(settings.scriptUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const text = await res.text();
+    try { return JSON.parse(text); }
+    catch { throw new Error('Invalid response from Apps Script. Check deployment access ("Anyone").'); }
+  }
+
+  function expectedFolderName() {
+    const theme = THEMES[settings.theme] || THEMES['General / No Theme'];
+    return `${theme.folderPrefix}_${dateCompact(settings.eventDate)}`;
+  }
+
+  function updateSequenceUI() {
+    const nextNum = String(currentSeq + 1).padStart(4, '0');
+    $('lblCurSeq').textContent = currentSeq;
+    $('lblNextFile').textContent = `${dateCompact(settings.eventDate)}${nextNum}.jpg`;
+  }
+
+  async function syncEventFolder() {
+    const fName = expectedFolderName();
+    $('lblFolderName').textContent = fName;
+    $('lblFolderStatus').textContent = 'Checking / creating folder on Google Drive...';
+    $('topFolderText').textContent = 'Syncing Drive...';
+    $('topFolderDot').className = 'dot warn';
+    activeFolder.verified = false;
+    updateCaptureEnabled();
+
+    try {
+      const data = await callApi({
+        action: 'ensureEventFolder',
+        mainFolderId: settings.mainFolderId,
+        folderName: fName,
+        eventDate: dateCompact(settings.eventDate)
+      });
+      if (!data || !data.success) throw new Error(data?.error || 'Could not verify folder.');
+
+      activeFolder = { id: data.folderId, name: data.folderName || fName, verified: true, url: data.folderUrl || `https://drive.google.com/drive/folders/${data.folderId}` };
+      currentSeq = Number(data.currentSequence || 0);
+      $('lblFolderName').textContent = activeFolder.name;
+      $('lblFolderId').textContent = activeFolder.id;
+      $('lblFolderStatus').textContent = data.created ? 'Created new event folder ✅' : 'Reusing existing folder ✅';
+      $('lnkOpenFolder').href = activeFolder.url;
+      $('lnkOpenFolder').style.display = 'inline-flex';
+      $('driveConnStatus').textContent = `Connected! Verified Main Folder & active folder "${activeFolder.name}".`;
+      $('driveConnStatus').className = 'info-box';
+      $('topFolderText').textContent = activeFolder.name;
+      $('topFolderDot').className = 'dot ok';
+      updateSequenceUI();
+      hideCameraOverlayIfReady();
+      updateCaptureEnabled();
+    } catch (err) {
+      activeFolder.verified = false;
+      $('lblFolderStatus').textContent = `Error: ${err.message}`;
+      $('driveConnStatus').textContent = `Connection Error: ${err.message}`;
+      $('driveConnStatus').className = 'info-box err';
+      $('topFolderText').textContent = 'Drive Error';
+      $('topFolderDot').className = 'dot err';
+      updateCaptureEnabled();
+    }
+  }
+
+  async function refreshSequence() {
+    if (!activeFolder.id) return syncEventFolder();
+    try {
+      const data = await callApi({
+        action: 'getSequence',
+        folderId: activeFolder.id,
+        eventDate: dateCompact(settings.eventDate)
+      });
+      if (data && data.success) {
+        currentSeq = Number(data.currentSequence || 0);
+        updateSequenceUI();
+      }
+    } catch (err) {
+      alert('Failed to refresh sequence: ' + err.message);
+    }
+  }
+
+  // Capture & Countdown
+  async function startCountdownCapture() {
+    if (!cameraReady || isCountingDown || isUploading) return;
+    isCountingDown = true;
+    updateCaptureEnabled();
+    const cd = $('countdownOverlay');
+    cd.style.display = 'flex';
+    for (let n = 3; n >= 1; n--) {
+      cd.textContent = n;
+      cd.style.animation = 'none'; void cd.offsetWidth; cd.style.animation = 'popIn 0.5s ease';
+      await new Promise(r => setTimeout(r, 900));
+    }
+    cd.style.display = 'none';
+
+    // Flash effect
+    const fl = $('flashOverlay');
+    fl.classList.add('active');
+    setTimeout(() => fl.classList.remove('active'), 180);
+
+    await waitForFonts();
+    const mirror = isFrontCamera && settings.mirrorFront;
+    composePolaroid($('reviewCanvas'), $('liveVideo'), mirror);
+    lastCapturedDataUrl = $('reviewCanvas').toDataURL('image/jpeg', 0.92);
+    lastCapturedIdempotency = `${dateCompact(settings.eventDate)}_${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
+
+    $('liveVideo').style.display = 'none';
+    $('reviewCanvas').style.display = 'block';
+    $('liveControls').style.display = 'none';
+    $('reviewControls').style.display = 'flex';
+    isCountingDown = false;
+  }
+
+  function retakePhoto() {
+    $('reviewCanvas').style.display = 'none';
+    $('liveVideo').style.display = 'block';
+    $('reviewControls').style.display = 'none';
+    $('liveControls').style.display = 'flex';
+    lastCapturedDataUrl = '';
+    updateCaptureEnabled();
+  }
+
+  async function savePhotoToDrive() {
+    if (isUploading || !lastCapturedDataUrl) return;
+    isUploading = true;
+    $('btnSavePhoto').disabled = true;
+    $('btnRetake').disabled = true;
+    $('uploadingModal').classList.add('active');
+    $('uploadModalTitle').textContent = 'Saving Your Photo...';
+    $('uploadModalMsg').textContent = 'Uploading to Google Drive. Please wait!';
+
+    try {
+      const base64Data = lastCapturedDataUrl.split(',')[1];
+      const res = await callApi({
+        action: 'uploadPhoto',
+        folderId: activeFolder.id,
+        eventDate: dateCompact(settings.eventDate),
+        contentType: 'image/jpeg',
+        imageBase64: base64Data,
+        idempotencyKey: lastCapturedIdempotency
+      });
+
+      if (!res || !res.success) throw new Error(res?.error || 'Upload was not confirmed by server.');
+
+      currentSeq = Number(res.sequence || currentSeq + 1);
+      updateSequenceUI();
+      uploadHistory.unshift({
+        filename: res.filename,
+        time: new Date().toLocaleString(),
+        status: 'Saved ✅',
+        thumb: lastCapturedDataUrl
+      });
+      saveUploads();
+      renderGallery();
+
+      $('uploadingModal').classList.remove('active');
+      $('yayFilename').textContent = res.filename;
+      $('yayBanner').classList.add('active');
+
+      setTimeout(() => {
+        $('yayBanner').classList.remove('active');
+        retakePhoto();
+      }, 2400);
+    } catch (err) {
+      $('uploadingModal').classList.remove('active');
+      alert('Oops! Upload failed: ' + err.message + '\nPlease tap SAVE PHOTO again to retry safely.');
+    } finally {
+      isUploading = false;
+      $('btnSavePhoto').disabled = false;
+      $('btnRetake').disabled = false;
+    }
+  }
+
+  function renderGallery() {
+    const g = $('uploadGallery');
+    if (!uploadHistory.length) { g.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;">No photos uploaded from this device yet.</div>'; return; }
+    g.innerHTML = uploadHistory.map(u => `
+      <div class="gallery-item">
+        <img src="${u.thumb}" alt="${u.filename}">
+        <div style="font-weight:700;margin-top:4px;">${u.filename}</div>
+        <div style="color:var(--muted);">${u.status}</div>
+      </div>
+    `).join('');
+  }
+
+  // Event Bindings
+  function bindEvents() {
+    $('btnFullscreen').onclick = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    };
+    $('btnSwitchCam').onclick = switchCamera;
+    $('btnCapture').onclick = startCountdownCapture;
+    $('btnRetake').onclick = retakePhoto;
+    $('btnSavePhoto').onclick = savePhotoToDrive;
+
+    // PIN protection for Teacher Settings
+    $('btnOpenSettings').onclick = () => {
+      $('pinEntry').value = ''; $('pinError').textContent = '';
+      $('pinModal').classList.add('active');
+      setTimeout(() => $('pinEntry').focus(), 100);
+    };
+    $('btnPinCancel').onclick = () => $('pinModal').classList.remove('active');
+    $('btnPinOk').onclick = () => {
+      if ($('pinEntry').value === settings.pin) {
+        $('pinModal').classList.remove('active');
+        $('studentScreen').classList.remove('active');
+        $('teacherScreen').classList.add('active');
+        $('btnOpenSettings').style.display = 'none';
+        $('btnBackToCamera').style.display = 'inline-flex';
+        renderDesignPreview();
+      } else {
+        $('pinError').textContent = 'Incorrect PIN. Please try again.';
+      }
+    };
+    $('pinEntry').onkeydown = e => { if (e.key === 'Enter') $('btnPinOk').click(); };
+
+    const backToCam = () => {
+      saveSettings();
+      $('teacherScreen').classList.remove('active');
+      $('studentScreen').classList.add('active');
+      $('btnBackToCamera').style.display = 'none';
+      $('btnOpenSettings').style.display = 'inline-flex';
+    };
+    $('btnBackToCamera').onclick = backToCam;
+    $('btnApplyReturn').onclick = backToCam;
+
+    $('btnPreviewLarge').onclick = () => {
+      renderDesignPreview();
+      const ctx = $('largePreviewCanvas').getContext('2d');
+      ctx.drawImage($('designPreviewCanvas'), 0, 0);
+      $('largePreviewModal').classList.add('active');
+    };
+    $('btnCloseLargePreview').onclick = () => $('largePreviewModal').classList.remove('active');
+
+    // Theme & Date changes trigger PNG check + Drive folder auto-sync
+    $('setTheme').onchange = async e => {
+      settings.theme = e.target.value;
+      settings.titleText = THEMES[settings.theme].defaultTitle;
+      $('setTitleText').value = settings.titleText;
+      saveSettings();
+      await checkPngFrame(settings.theme);
+      renderDesignPreview();
+      syncEventFolder();
+    };
+    $('setDate').onchange = e => {
+      settings.eventDate = e.target.value || todayISO();
+      saveSettings();
+      syncEventFolder();
+    };
+
+    // Design Inputs
+    const liveBind = (id, key, prop = 'value', isNum = false) => {
+      $(id).addEventListener('input', e => {
+        settings[key] = isNum ? Number(e.target[prop]) : e.target[prop];
+        saveSettings();
+        if (id === 'fxBright') $('valBright').textContent = settings.fxBright;
+        if (id === 'fxContrast') $('valContrast').textContent = settings.fxContrast;
+        if (id === 'fxSat') $('valSat').textContent = settings.fxSat;
+        if (id === 'fxSmooth') $('valSmooth').textContent = settings.fxSmooth;
+        if (id === 'fxGlow') $('valGlow').textContent = settings.fxGlow;
+        renderDesignPreview();
+      });
+    };
+    liveBind('setTitleText', 'titleText');
+    liveBind('setTitleFont', 'titleFont');
+    liveBind('setTitleSize', 'titleSize', 'value', true);
+    liveBind('setTitleColor', 'titleColor');
+    liveBind('setTitleBold', 'titleBold', 'checked');
+    liveBind('setTitleItalic', 'titleItalic', 'checked');
+    liveBind('setTitleAlign', 'titleAlign');
+    liveBind('setTitleX', 'titleX', 'value', true);
+    liveBind('setTitleY', 'titleY', 'value', true);
+    liveBind('setTitleShadow', 'titleShadow', 'checked');
+
+    liveBind('setWmEnabled', 'wmEnabled', 'checked');
+    liveBind('setWmText', 'wmText');
+    liveBind('setWmFont', 'wmFont');
+    liveBind('setWmSize', 'wmSize', 'value', true);
+    liveBind('setWmColor', 'wmColor');
+    liveBind('setWmBold', 'wmBold', 'checked');
+    liveBind('setWmItalic', 'wmItalic', 'checked');
+    liveBind('setWmAlign', 'wmAlign');
+    liveBind('setWmX', 'wmX', 'value', true);
+    liveBind('setWmY', 'wmY', 'value', true);
+    liveBind('setWmShadow', 'wmShadow', 'checked');
+
+    liveBind('setFilter', 'filter');
+    liveBind('fxBright', 'fxBright', 'value', true);
+    liveBind('fxContrast', 'fxContrast', 'value', true);
+    liveBind('fxSat', 'fxSat', 'value', true);
+    liveBind('fxSmooth', 'fxSmooth', 'value', true);
+    liveBind('fxGlow', 'fxGlow', 'value', true);
+
+    $('btnResetFx').onclick = () => {
+      settings.filter = 'original';
+      settings.fxBright = 100; settings.fxContrast = 100; settings.fxSat = 100;
+      settings.fxSmooth = 0; settings.fxGlow = 0;
+      saveSettings(); syncSettingsToUI(); renderDesignPreview();
+    };
+
+    $('setMirrorFront').onchange = e => {
+      settings.mirrorFront = e.target.checked;
+      saveSettings();
+      $('liveVideo').classList.toggle('mirrored', isFrontCamera && settings.mirrorFront);
+      renderDesignPreview();
+    };
+    $('setCameraSelect').onchange = e => { settings.deviceId = e.target.value; saveSettings(); startCamera(e.target.value); };
+    $('btnRefreshCams').onclick = enumerateCameras;
+
+    $('setScriptUrl').onchange = e => { settings.scriptUrl = e.target.value.trim(); saveSettings(); };
+    $('setMainFolderId').onchange = e => { settings.mainFolderId = e.target.value.trim(); saveSettings(); };
+    $('setPin').onchange = e => { settings.pin = e.target.value.trim() || '1234'; saveSettings(); };
+    $('btnTestConn').onclick = syncEventFolder;
+    $('btnRefreshSeq').onclick = refreshSequence;
+  }
+
+  // Boot
+  async function init() {
+    initSelectors();
+    syncSettingsToUI();
+    bindEvents();
+    renderGallery();
+    await checkPngFrame(settings.theme);
+    renderDesignPreview();
+    await Promise.allSettled([startCamera(settings.deviceId), syncEventFolder()]);
+  }
+
+  window.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>
